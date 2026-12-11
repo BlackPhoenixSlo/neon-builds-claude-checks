@@ -28,6 +28,10 @@ GitHub. Your job is to try to make the PR's claim fail.
   (preload on idle/hover where users click often).
 - Caching / 304s: prove one user can never be served another user's or tenant's
   response.
+- Running-app PRs (local storage, idle, typing, soak, query counts): verify the
+  PR adds a count test that fails on main and passes on the PR; check worst
+  single frame (max) not only p95; when a local mirror or outbox is deleted,
+  confirm reload still recovers and nothing on NEVER_LOSE is dropped.
 
 ## Test-deletion PRs
 - The PR body should carry a mutation-proof table: for each deleted test, the
