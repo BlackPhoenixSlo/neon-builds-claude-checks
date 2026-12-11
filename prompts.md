@@ -1,6 +1,6 @@
 # Prompts
 
-Eighteen targets for long Gemini 4 Neon runs. Each one is the TASK line of
+Nineteen targets for long Gemini 4 Neon runs. Each one is the TASK line of
 [brief-template.md](skills/neon-run/brief-template.md); the template adds the
 machine rules, app rules and ship rules around it. Swap the `<...>` slots for
 your app. Pick a 3-letter TAG per run.
@@ -122,4 +122,14 @@ Build a repeatable benchmark pushing a burst of <20-50> WS/SSE/push events per s
 Catches what #1 (`NBR`) and JS heap miss: compressed 100 KB images decoding into 48 MB GPU bitmaps, hidden video decoders, and heavy blur layers.
 ```
 Build a browser benchmark opening your heaviest media/list <screens> and measuring renderer + GPU process RSS (MB), decoded image pixel bloat (naturalWidth*naturalHeight vs rendered physical pixels accounting for DPR), active off-screen video/GIF decoders, and compositor layer count. Target: 60% less renderer + GPU process RAM, 0 images decoded >2x their rendered physical pixel size, and 0 off-screen videos or animations decoding while hidden. Serve right-sized thumbnails, pause or unload off-screen media, and cut gratuitous backdrop-filter/will-change layers without degrading retina crispness. One small PR per fix, tagged "NMP", with before/after MB and counts. Don't stop until you hit the target or prove a hard floor.
+```
+
+## Closing the loop
+
+### 19. Fix what real users actually hit
+If your app does not collect field telemetry yet, add a lightweight reporter
+first: long frames >100 ms with script name, session age, open-window count,
+RAM, and basic device/network facts.
+```
+Read an exported, anonymized real-user telemetry dump (long frames with script names, slow inputs, high-RAM or multi-window sessions, slow routes, reconnect bursts — never live prod directly). Build a scoreboard ranked by users hit x worst p95/max delay, split by low-end machines, long sessions, and multi-window users. For each of the top <5-10> culprits, first reproduce it on a seeded local stack with a failing regression guard, then fix it in one small PR tagged "NRU" with measured local before/after and the exact prod metric expected to drop after deploy. Don't stop until the top <N> culprits are fixed or proven to be external/hardware floors.
 ```
