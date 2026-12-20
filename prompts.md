@@ -1,6 +1,6 @@
 # Prompts
 
-Nineteen targets for long Gemini 4 Neon runs. Each one is the TASK line of
+Twenty targets for long Gemini 4 Neon runs. Each one is the TASK line of
 [brief-template.md](skills/neon-run/brief-template.md); the template adds the
 machine rules, app rules and ship rules around it. Swap the `<...>` slots for
 your app. Pick a 3-letter TAG per run.
@@ -132,4 +132,12 @@ first: long frames >100 ms with script name, session age, open-window count,
 RAM, and basic device/network facts.
 ```
 Read an exported, anonymized real-user telemetry dump (long frames with script names, slow inputs, high-RAM or multi-window sessions, slow routes, reconnect bursts — never live prod directly). Build a scoreboard ranked by users hit x worst p95/max delay, split by low-end machines, long sessions, and multi-window users. For each of the top <5-10> culprits, first reproduce it on a seeded local stack with a failing regression guard, then fix it in one small PR tagged "NRU" with measured local before/after and the exact prod metric expected to drop after deploy. Don't stop until the top <N> culprits are fixed or proven to be external/hardware floors.
+```
+
+## Background work
+
+### 20. Background job load
+Prompts 1–19 watch the user's screen. This one watches what runs when nobody is looking: schedulers, automations, sync loops.
+```
+Measure what the background jobs cost per hour on a seeded local stack (<N> busy accounts, <third-party API> mocked, LLM stubbed; never prod, the real <third-party API> or paid APIs). Per job and per timer: CPU seconds, event-loop lag, DB queries and write time, <third-party API> calls, LLM calls and tokens, and wake-ups that end doing nothing. Build a scoreboard sorted by cost. Target: half the CPU and half the <third-party API> calls the jobs use per hour, with <main user flow> no slower while they run. Cut no-op wake-ups, polling that could react to events, repeated reads of the same data, <third-party API> calls two jobs both make, and LLM calls whose output gets thrown away. Must not change what the jobs do: same <outputs> to the same <recipients> in the same time windows (diff the output log before/after on the same seed). No duplicate sends. Never throttle <user-triggered writes>. Keep <NEVER_BREAK invariants>. One small PR per fix, tagged "NAL", with before/after counts and a count test guard. Don't stop until you hit the target or prove the rest is needed.
 ```
