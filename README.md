@@ -4,7 +4,7 @@ A Claude Code skill for running long, autonomous **Gemini 4 Neon** optimisation
 runs safely: Neon opens the PRs, a separate **Claude** verifier re-measures
 every claim, and only confirmed PRs get merged.
 
-Plus [nineteen prompts](prompts.md) to point it at: wire bytes, page-open time,
+Plus [twenty prompts](prompts.md) to point it at: wire bytes, page-open time,
 bundle size, slow queries, cold start, third-party calls, test-suite speed,
 deleting useless tests — plus running-app lag (local storage writes, idle work,
 typing frames, 4-hour/multi-window soak, DB query counts, extra state copies,
@@ -68,6 +68,6 @@ never-delete list), and tell Claude: **"run neon: 50% fewer bytes on the wire"**
 - [skills/neon-run/SKILL.md](skills/neon-run/SKILL.md): pick, launch, watch, merge.
 - [skills/neon-run/brief-template.md](skills/neon-run/brief-template.md): what Neon is told.
 - [skills/neon-run/verifier-rules.md](skills/neon-run/verifier-rules.md): how a PR gets confirmed or rejected.
-- [prompts.md](prompts.md): nineteen targets.
+- [prompts.md](prompts.md): twenty targets.
 
 MIT.
