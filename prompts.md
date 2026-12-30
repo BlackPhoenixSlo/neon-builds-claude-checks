@@ -1,6 +1,6 @@
 # Prompts
 
-Twenty targets for long Gemini 4 Neon runs. Each one is the TASK line of
+Twenty-nine targets for long Gemini 4 Neon runs. Each one is the TASK line of
 [brief-template.md](skills/neon-run/brief-template.md); the template adds the
 machine rules, app rules and ship rules around it. Swap the `<...>` slots for
 your app. Pick a 3-letter TAG per run.
@@ -140,4 +140,66 @@ Read an exported, anonymized real-user telemetry dump (long frames with script n
 Prompts 1–19 watch the user's screen. This one watches what runs when nobody is looking: schedulers, automations, sync loops.
 ```
 Measure what the background jobs cost per hour on a seeded local stack (<N> busy accounts, <third-party API> mocked, LLM stubbed; never prod, the real <third-party API> or paid APIs). Per job and per timer: CPU seconds, event-loop lag, DB queries and write time, <third-party API> calls, LLM calls and tokens, and wake-ups that end doing nothing. Build a scoreboard sorted by cost. Target: half the CPU and half the <third-party API> calls the jobs use per hour, with <main user flow> no slower while they run. Cut no-op wake-ups, polling that could react to events, repeated reads of the same data, <third-party API> calls two jobs both make, and LLM calls whose output gets thrown away. Must not change what the jobs do: same <outputs> to the same <recipients> in the same time windows (diff the output log before/after on the same seed). No duplicate sends. Never throttle <user-triggered writes>. Keep <NEVER_BREAK invariants>. One small PR per fix, tagged "NAL", with before/after counts and a count test guard. Don't stop until you hit the target or prove the rest is needed.
+```
+
+## Repo and workspace
+
+### 21. Smaller fresh checkouts
+```
+Build a repeatable measurement script first: create a fresh disposable git worktree of <default branch>, run the normal post-checkout setup, and list MB and file count per directory (tracked files, dependencies, build caches, venvs). Target: 90% smaller fresh checkout and zero duplicated dependency trees across worktrees. Audit every reference in code, tests, CI, scripts and docs before untracking or moving anything. Consider sparse checkout, binary compression or dedupe, and shared installs. Never rewrite git history or delete other worktrees. One small PR per fix, tagged "NWT", with before/after MB and file counts, plus a cheap CI size guard. Don't stop until you hit the target or prove the rest is irreducible.
+```
+
+## Agent work and cleanup
+
+Prompts 22 and 25 produce a list before they change anything. Check that list
+yourself before you let 25 close things.
+
+### 22. Junk code
+The 10% is a first guess; reset it from the first scoreboard.
+```
+Audit <source dirs> for junk an LLM left behind: try/catch that swallows errors, wrappers that only forward, fallbacks for cases that can't happen, duplicate helpers, unused exports/params/flags, dead branches, re-checks of already-typed data, copy-pasted blocks. Search the repo per pattern; have two skeptics check each hit. First output, no PRs yet: a scoreboard per pattern with hits, files, lines safely deletable, risk, and every real bug spotted alongside. Then delete in themed PRs tagged "NJC": net lines down, behaviour unchanged, related tests green, full suite green per batch. Real bugs get their own small PRs tagged "NJC BUG". Skip tests (prompt 3). Target: 10% fewer non-test lines, or prove the rest is needed.
+```
+
+### 23. Agent time-wasters
+Agent logs can hold passwords and customer data, and Neon sends what it reads
+to Google. To limit that, have a local script or Claude do the reading step and
+hand Neon only the scoreboards.
+```
+Read 30 days of coding-agent history on this machine, read-only. Script first, no model on raw logs: per session pull every tool call with its duration, tool errors, hook denials, the same command retried, questions to the owner, and waits (test queue, busy machine, quota). Three scoreboards, each sorted by total minutes lost: (1) blocked or slowed for a silly reason, by cause; (2) waiting on compute, by cause, with how to use less; (3) slow tool calls, by command: count x median, and worst duration. Each row: 3 real examples, the rule/hook/skill/tool behind it, smallest fix. Never print secrets found in logs. Then fix: top 10 slow commands 10x faster or floor proven; top 15 silly blocks fixed or shown to be a wanted gate. Repo fixes are small PRs tagged "NAF" with before/after seconds. Fixes to global rules or hooks are a patch file for the owner to review, never applied by you.
+```
+
+### 24. Failures become evals
+Run after 23; it needs that list.
+```
+Take the top recurring agent failures from the NAF list. For each, build a replay case: same repo commit, agent instructions, skills, hooks and task prompt, in a throwaway worktree, with a pass/fail check a script can run. First confirm each case still fails the way it did for real (2 of 3 runs). Then change only rules, skills, hooks and tool docs to raise the pass rate; rerun the whole set after every change so one fix can't break another case. Run each case at medium and high thinking level and report where medium is enough. Target: 10+ cases, pass rate from baseline to 90%+, none regressed. PRs tagged "NEV" with before/after pass counts.
+```
+
+### 25. Close what's dead
+```
+List everything open and stale: PRs, issues, remote and local branches, worktrees, scheduled tasks. First output, change nothing: a table per kind with count, age, and a verdict per item (merged / superseded / abandoned / still live) with the proof (merge commit, newer PR, last commit date). Stop there until the owner OKs the table. Then close only the proven-dead: branches whose commits are in main (match squash merges by their PR), PRs superseded by a merged one (comment the link), clean worktrees with no unpushed work (never force). Anything with unmerged work and no newer PR stays, listed for the owner. Target: 0 merged branches left, every open PR under 7 days old or listed with a reason. Tag "NCU".
+```
+
+## Under load
+
+### 26. Render blast radius
+Prompt 13 owns input latency; this one owns render counts and component splits.
+```
+Build a render-profiler scoreboard on <main screen> with heavy seeded data (<N> rows, desktop + phone): components rendered and commit ms per interaction, for <main input> keystroke, list-search keystroke, row hover, incoming live update (active vs other <entity>), and opening <main modal>. Target: each interaction renders only its own subtree. Make the text input its own leaf, memoize list rows with stable props and callbacks, and stop parent updates from re-rendering siblings. Add a cheap render-count guard test per interaction that fails on base where base over-renders. One small PR per fix, tagged "NRB", with before/after counts. Don't stop until you hit the target or prove a floor.
+```
+
+### 27. Server contention and backpressure
+```
+Measure server contention on a seeded stack with <external API> mocked, while background jobs, bulk imports, a concurrent database write lock, and a slow or wedged upstream run alongside users opening <main screen> and bursts of media requests. Scoreboard: event-loop lag, wait time for a worker thread or connection, rejected requests, duplicate upstream fetches per cache key, and live-event queue depth, dropped events and oldest age. Target: user p95 within 1.2x of idle, 1 upstream fetch per cache key per account at a time, and 0 dropped events under burst (or prove clients recover them). Expose queue counts on an admin health endpoint without weakening auth. No big async rewrite unless this scoreboard proves thread wait dominates. One small PR per fix, tagged "NRL", with before/after numbers. Don't stop until you hit the target or prove a floor.
+```
+
+### 28. End-to-end submit latency
+```
+Benchmark the full path of <main user action, e.g. sending a message or saving a report>, in every variant users have (plain, with media, <others>), both idle and while background jobs run, with <external API> mocked. Measure each hop: click -> optimistic paint -> server ack -> live-update reconciliation, plus retry and failure recovery. Target: optimistic paint <16 ms, zero queueing behind background jobs, p95 server overhead <25 ms (excluding the mocked API's delay), and 0 double submits, 0 lost submits, 0 duplicates when the live update beats the server ack. Add guard tests for submit-under-load and live-update-before-ack. One small PR per fix, tagged "NSL", with before/after ms. Don't stop until you hit the target or prove a floor.
+```
+
+### 29. Clashing jobs and timers
+Prompt 20 measures what background jobs cost; this one checks that they don't
+trip over each other.
+```
+Run 7 virtual days on a seeded stack (2+ accounts sharing <entity> ids, <external API> mocked, LLM stubbed) through the real event -> scheduler -> job path, with a virtual clock. Replay the same seed with events in both orders, stall jobs before they take a lock and before they send, cross midnight and DST, retry and restart mid-job. Collide every pair of jobs that can act on the same <entity>, and each job against a human acting at the same moment. Scoreboard per clash: expected vs actual <outputs> in order, which job owned it, due-to-fire delay, lock and cooldown state. Target: 0 duplicates, lost outputs, stolen live locks, stale delayed fires, quiet-hour or pause violations, stuck jobs or cross-account leaks. Fix only coordination (lock owners, stale job tokens, ownership checks, cooldowns); never change intended timing or <NEVER_BREAK invariants>. Keep the smallest failing seed per bug as a deterministic, no-sleep guard test. One small PR per fix, tagged "NAC". Don't stop until every clash is clean.
 ```
